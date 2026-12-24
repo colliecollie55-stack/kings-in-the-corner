@@ -2,6 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Kings in the Corner</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kings">
+<meta name="theme-color" content="#111335">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#052e21;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:Georgia,'Times New Roman',serif;--ink:#ffdf97;--light:#fff5cf;--dark:#362009;--panel:#053529;--accent:#e3ad4d;--rim:#f7cb75;--glow:#ffe074;--back:100%;color:var(--ink)}
 body.night{--ink:#fff1ea;--light:#f7e5ff;--dark:#31154d;--panel:#191842;--accent:#b68bdc;--rim:#eacffa;--glow:#dfbaff;--back:0%}
@@ -127,6 +131,8 @@ body:not(.night) #garden span,.still #garden span,.still #lights{display:none}
 <path id="s3" d="M50 0Q70 32 94 50Q70 68 50 100Q30 68 6 50Q30 32 50 0"/>
 <g id="crown"><path d="M9 25Q34 62 50 11Q66 62 91 25L80 72Q50 62 20 72ZM21 78Q50 69 79 78V86Q50 77 21 86Z"/><circle cx="10" cy="24" r="6"/><circle cx="90" cy="24" r="6"/><circle cx="50" cy="12" r="7"/></g>
 <g id="menu"><path d="M15 23H85M15 50H85M15 77H85"/></g>
+<g id="expand"><path d="M13 38V13H38M62 13H87V38M87 62V87H62M38 87H13V62"/></g>
+<g id="shrink"><path d="M38 13V38H13M87 38H62V13M62 87V62H87M13 62H38V87"/></g>
 <g id="sound"><path d="M12 38H27L48 19V81L27 62H12ZM64 34Q78 50 64 66M77 20Q102 50 77 80"/></g>
 <g id="mute"><path d="M12 38H27L48 19V81L27 62H12ZM65 38L88 62M88 38L65 62"/></g>
 <g id="hint"><path d="M39 71C39 55 25 55 25 37A25 25 0 1 1 75 37C75 55 61 55 61 71ZM42 84H58M47 94H53M9 39H3M97 39H91M19 11L14 6M81 11L86 6"/></g>
@@ -321,7 +327,7 @@ function fan(player,x,y,span,w,wide){
     if(selection[0]==='h')page=Math.floor(hand.indexOf(+selection.slice(1))/cap);
     if(hand.length>cap){
       const size=min(max(29,w*.46),span*.17);
-      const pager=place('icon',x+span*.288,wide?table.clientHeight*.13:table.clientHeight*.733,size*1.73,size,max(12,size*.45),(page+1)+'/'+Math.ceil(hand.length/cap)+' ›','Show more cards',()=>{
+      const pager=place('icon',wide?x-span*.13:x+span*.288,wide?table.clientHeight*.13:table.clientHeight*.733,size*1.73,size,max(12,size*.45),(page+1)+'/'+Math.ceil(hand.length/cap)+' ›','Show more cards',()=>{
         selection='';page=(page+1)%Math.ceil(hand.length/cap);render();
       });
       pager.style.zIndex=90;
@@ -340,6 +346,25 @@ function fan(player,x,y,span,w,wide){
     if(!player){e.dataset.key='h'+c;e.ariaPressed=String(sel)}
     else e.classList.add('opponent');
   });
+}
+const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+async function toggleFullscreen(){
+  const root=document.documentElement;
+  try{
+    if(fullscreenElement()){
+      await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    }else{
+      if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+      else if(root.webkitRequestFullscreen)await root.webkitRequestFullscreen();
+      else openPanel('fullscreen');
+    }
+  }catch{
+    if(fullscreenElement())note('Use your device’s Back button or Esc to exit full screen.');
+    else openPanel('fullscreen');
+  }
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange']){
+  document.addEventListener(event,()=>{clearDrag();render()});
 }
 function render(){
   if(gesture&&!gesture.copy)clearDrag();
@@ -367,12 +392,15 @@ function render(){
   }else{
     place('heading',W*.5,H*.06,0,0,min(W*.079,H*.049),title+'Corner');
     icon('menu',W*.094,H*.06,iconSize,'Game menu',showMenu);
-    icon('palette',W*.906,H*.06,iconSize,'Change background',themes);
+    icon('palette',W*.094,H*.146,iconSize,'Change background',themes);
     fan(1,W*.5,H*.146,W*.53,min(W*.124,H*.057),wide);
     if(g.hands[1].length>8)badge(table.lastChild,g.hands[1].length);
     place('turn',W*.5,H*.733,0,0,min(W*.07,H*.041),turn);
     fan(0,W*.5,H*.829,W*.93,min(W*.21,H*.085),wide);
   }
+  const full=!!fullscreenElement();
+  icon(full?'shrink':'expand',wide?W-iconSize*1.03:W*.906,wide?H*.11:H*.06,
+    iconSize,full?'Exit full screen':'Enter full screen',toggleFullscreen);
   board(W/2,H*(wide?.5:.453),w,wide);
   const cx=wide?R:W/2,cy=H*(wide?.749:.942);
   const bw=wide?min(sideWidth*.69,H*.396):min(W*.47,H*.27);
@@ -676,6 +704,11 @@ function openPanel(view){
   const options='<div class="options">'+toggle('music','Music',musicOn)+toggle('audio','Effects',sound)+toggle('motion','Motion',motionOn&&!ambience.reduced.matches,ambience.reduced.matches)+'</div>'+
     '<label class="volume">Music volume<input type="range" min="0" max="100" value="'+level+'"><output>'+level+'%</output></label>';
   const pages={
+    fullscreen:'<h2>Full screen</h2>'+
+      (navigator.standalone||matchMedia('(display-mode: standalone)').matches?
+        '<p>The game is already running as a home screen app. Your phone controls the remaining system bars.</p>':
+        '<p>This browser couldn’t open full screen.</p><article><p><b>iPhone or iPad</b> · Open the game in Safari. Tap Share → Add to Home Screen, enable Open as Web App if shown, then tap Add. Launch the new icon.</p>'+
+        '<p><b>Android</b> · Open the game directly in Chrome and tap the full screen button again.</p></article>')+close,
     menu:'<section><h2>Kings in the Corner</h2>'+score+choices+'</section><section>'+options+
       '<button data-go="rules">How to play</button>'+
       '<button data-go="confirm">New deal</button><button class="gold" data-go="close">Resume</button></section>',
