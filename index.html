@@ -216,7 +216,6 @@ body:has(#home:not([hidden])) #lights{z-index:1;opacity:.55}
 #home nav button.infoLink{font:14px system-ui;color:#ddc5e6}
 .menuPair button{font-size:16px}
 dialog[data-view=setup] .portrait{width:84px;height:84px;margin:4px auto 14px}
-dialog[data-view=about] .rule{margin:18px auto}
 .record{display:grid;grid-template-columns:repeat(3,1fr);font:14px system-ui}
 .record div+div{border-left:1px solid #ffffff35}
 .record b{display:block;font:32px Georgia,serif;color:var(--ink)}
@@ -1272,7 +1271,7 @@ function renderHome(){
     (resume?'Continue<small>'+opponent().name+' · Turn '+g.turn+'</small>':'Play')+'</button>'+
     (resume?'<button class="fresh" data-nav="choose">New game</button>':hasHand?'<button class="fresh" data-nav="result">Last result</button>':'')+
     '<div class="homeLinks"><button data-nav="rules">How to play</button><span>♦</span><button data-nav="settings">Settings</button></div>'+
-    '<button class="infoLink" data-nav="about">Record &amp; credits</button></nav></div>';
+    '<button class="infoLink" data-nav="about">Your record</button></nav></div>';
 }
 function showHome(){
   clearTimeout(computerTimer);clearDrag();stopVoice();clearReaction();say('');note();
@@ -1362,8 +1361,7 @@ function openPanel(view){
       nextDeal+'<button class="gold" data-go="deal">Deal cards</button><button data-go="choose">Change rival</button>'+close,
     settings:'<section><h2>Settings</h2>'+choices+'</section><section>'+options+'<button data-go="banter">Table talk · '+(banter?'On':'Off')+'</button>'+close+'</section>',
     about:'<h2>Your record</h2><div class="record"><div>Wins<b>'+wins[0]+'</b></div><div>Losses<b>'+wins[1]+'</b></div><div>Win rate<b>'+(total?Math.round(wins[0]*100/total)+'%':'—')+'</b></div></div>'+
-      '<p>Draws don’t count. '+(canSave?'This browser saves your hand and record. Clearing its data erases them.':'Saving is unavailable in this browser.')+'</p><div class="rule"></div>'+
-      '<h2>Credits</h2><p><i>Moonlit Court</i> · Original soundtrack</p><p>Featuring Pippa, Duke Ellis, Lady Lin and Queen Iris<br>Voices created with ElevenLabs</p><p>Illustrations created with OpenAI image generation</p>'+close,
+      '<p>Draws don’t count. '+(canSave?'This browser saves your hand and record. Clearing its data erases them.':'Saving is unavailable in this browser.')+'</p>'+close,
     practice:practice(),
     roster:roster(),chat:chat(),
     fullscreen:'<h2>Full screen</h2>'+
